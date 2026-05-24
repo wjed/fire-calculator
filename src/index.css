@@ -1,0 +1,163 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5;
+  }
+  .card-sm {
+    @apply bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4;
+  }
+
+  .input-base {
+    @apply w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700
+           rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-sm
+           focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent
+           placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all;
+  }
+
+  .btn-primary {
+    @apply bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-4 py-2 rounded-lg
+           transition-all text-sm active:scale-95;
+  }
+  .btn-secondary {
+    @apply bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700
+           text-slate-700 dark:text-slate-200 font-medium px-4 py-2 rounded-lg
+           transition-all text-sm border border-slate-300 dark:border-slate-700;
+  }
+  .btn-ghost {
+    @apply text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200
+           hover:bg-slate-100 dark:hover:bg-slate-800 px-3 py-1.5 rounded-lg transition-all text-sm;
+  }
+
+  .label {
+    @apply text-slate-500 dark:text-slate-400 text-xs font-medium uppercase tracking-wider;
+  }
+
+  .idk-badge {
+    @apply inline-flex items-center gap-1 bg-blue-500/10 text-blue-500 dark:text-blue-400
+           border border-blue-500/20 rounded px-1.5 py-0.5 text-xs font-medium;
+  }
+
+  .positive { @apply text-emerald-600 dark:text-emerald-400; }
+  .negative { @apply text-rose-600 dark:text-rose-400; }
+  .neutral  { @apply text-slate-500 dark:text-slate-400; }
+  .warning  { @apply text-amber-600 dark:text-amber-400; }
+
+  .section-header {
+    @apply text-lg font-semibold text-slate-900 dark:text-slate-100 mb-1;
+  }
+  .section-sub {
+    @apply text-sm text-slate-500 dark:text-slate-500 mb-5;
+  }
+
+  .nav-item {
+    @apply flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium
+           text-slate-500 dark:text-slate-400
+           hover:text-slate-800 dark:hover:text-slate-200
+           hover:bg-slate-100 dark:hover:bg-slate-800/50
+           transition-all cursor-pointer;
+  }
+  .nav-item.active {
+    @apply bg-emerald-50 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-400
+           hover:bg-emerald-50 dark:hover:bg-emerald-600/20
+           hover:text-emerald-700 dark:hover:text-emerald-400;
+  }
+
+  .metric-card {
+    @apply card flex flex-col gap-1;
+  }
+  .metric-label {
+    @apply text-xs text-slate-500 font-medium uppercase tracking-wider;
+  }
+  .metric-value {
+    @apply text-2xl font-bold text-slate-900 dark:text-slate-100;
+  }
+  .metric-sub {
+    @apply text-xs text-slate-500 mt-0.5;
+  }
+
+  .progress-bar {
+    @apply h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden;
+  }
+  .progress-fill {
+    @apply h-full rounded-full bg-emerald-500 transition-all duration-700;
+  }
+
+  .tag {
+    @apply inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium;
+  }
+  .tag-green { @apply tag bg-emerald-500/10 text-emerald-600 dark:text-emerald-400; }
+  .tag-blue  { @apply tag bg-blue-500/10 text-blue-600 dark:text-blue-400; }
+  .tag-amber { @apply tag bg-amber-500/10 text-amber-600 dark:text-amber-400; }
+  .tag-rose  { @apply tag bg-rose-500/10 text-rose-600 dark:text-rose-400; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+.dark ::-webkit-scrollbar-thumb { background: #334155; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* Range inputs */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  outline: none;
+}
+.dark input[type="range"] { background: #1e293b; }
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #10b981;
+  cursor: pointer;
+  border: 2px solid #065f46;
+  transition: all 0.15s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { background: #34d399; transform: scale(1.1); }
+input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #10b981;
+  cursor: pointer;
+  border: 2px solid #065f46;
+}
+
+/* Recharts tooltip */
+.recharts-default-tooltip {
+  background: #0f172a !important;
+  border: 1px solid #1e293b !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
+}
+.light .recharts-default-tooltip {
+  background: #fff !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeIn 0.3s ease-out; }
