@@ -5,12 +5,22 @@ import { fmt } from '../../utils/calculations'
 import { Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
 
 const ACCOUNT_INFO = {
-  k401: { label: '401(k) / 403(b)', desc: 'Pre-tax employer-sponsored plan', color: 'emerald', taxTreatment: 'Pre-tax growth, taxed on withdrawal' },
-  rothIRA: { label: 'Roth IRA', desc: 'Tax-free growth if income-eligible', color: 'blue', taxTreatment: 'Post-tax contributions, tax-free growth & withdrawal' },
-  traditionalIRA: { label: 'Traditional IRA', desc: 'Pre-tax, same rules as 401k', color: 'violet', taxTreatment: 'Pre-tax growth, taxed on withdrawal' },
-  taxableBrokerage: { label: 'Taxable Brokerage', desc: 'No limits, no restrictions', color: 'amber', taxTreatment: 'Post-tax, capital gains on growth' },
-  hsa: { label: 'HSA', desc: 'Triple tax advantage for health', color: 'teal', taxTreatment: 'Pre-tax in, tax-free growth, tax-free out for medical' },
-  cash: { label: 'Cash / Emergency Fund', desc: 'Liquid savings', color: 'slate', taxTreatment: 'Already taxed, interest is taxable' },
+  k401:             { label: '401(k) / 403(b)',       desc: 'Pre-tax employer plan',          color: 'emerald', taxTreatment: 'Pre-tax growth, taxed on withdrawal' },
+  rothIRA:          { label: 'Roth IRA',              desc: 'Tax-free growth',                color: 'blue',    taxTreatment: 'Post-tax in, tax-free growth & withdrawal' },
+  traditionalIRA:   { label: 'Traditional IRA',       desc: 'Pre-tax, like a 401k',           color: 'violet',  taxTreatment: 'Pre-tax growth, taxed on withdrawal' },
+  taxableBrokerage: { label: 'Taxable Brokerage',     desc: 'No limits, no lock-up',          color: 'amber',   taxTreatment: 'Post-tax, capital gains on growth' },
+  hsa:              { label: 'HSA',                   desc: 'Triple tax advantage',            color: 'teal',    taxTreatment: 'Pre-tax in, tax-free growth, tax-free out for medical' },
+  crypto:           { label: 'Crypto / Digital Assets', desc: 'Bitcoin, ETH, etc.',           color: 'orange',  taxTreatment: 'Post-tax, capital gains on sale' },
+  k529:             { label: '529 / College Savings', desc: 'Tax-free for education expenses', color: 'sky',     taxTreatment: 'Post-tax in, tax-free growth for education' },
+  pension:          { label: 'Pension / Annuity',     desc: 'Defined benefit or deferred comp', color: 'rose',  taxTreatment: 'Taxed as ordinary income on receipt' },
+  cash:             { label: 'Cash / Emergency Fund', desc: 'Liquid savings',                 color: 'slate',   taxTreatment: 'Already taxed, interest is taxable' },
+}
+
+// Static color dot lookup (Tailwind JIT requires full class names)
+const DOT_COLORS = {
+  emerald: 'bg-emerald-500', blue: 'bg-blue-500', violet: 'bg-violet-500',
+  amber: 'bg-amber-500', teal: 'bg-teal-500', orange: 'bg-orange-500',
+  sky: 'bg-sky-500', rose: 'bg-rose-500', slate: 'bg-slate-400',
 }
 
 const DEBT_TYPES = [
@@ -48,7 +58,7 @@ export default function FinancialPicture() {
     <div className="space-y-6 fade-in">
       <div>
         <h2 className="section-header">Your Financial Picture</h2>
-        <p className="section-sub">Where you stand today. Be honest  -  this is what drives everything.</p>
+        <p className="section-sub">Where you stand today. Be honest - this is what drives everything.</p>
       </div>
 
       {/* Investment Accounts */}
@@ -57,7 +67,7 @@ export default function FinancialPicture() {
           className="flex items-center justify-between w-full"
           onClick={() => setShowAccounts(!showAccounts)}
         >
-          <h3 className="text-sm font-semibold text-slate-300">Investment & Savings Accounts</h3>
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Investment & Savings Accounts</h3>
           <div className="flex items-center gap-3">
             <span className="text-emerald-400 font-semibold text-sm">{fmt.currency(totalPortfolio)}</span>
             {showAccounts ? <ChevronUp size={16} className="text-slate-500" /> : <ChevronDown size={16} className="text-slate-500" />}
@@ -68,13 +78,14 @@ export default function FinancialPicture() {
           <div className="space-y-3">
             {Object.entries(ACCOUNT_INFO).map(([key, info]) => (
               <div key={key} className="flex items-center gap-3">
-                <div className={`w-2.5 h-2.5 rounded-full bg-${info.color}-500 flex-shrink-0`} />
+                <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${DOT_COLORS[info.color]}`} />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300">{info.label}
-                    <span className="text-slate-600 font-normal">{info.desc}</span>
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 flex-wrap">
+                    {info.label}
+                    <span className="text-slate-400 font-normal">{info.desc}</span>
                   </div>
                 </div>
-                <div className="w-40">
+                <div className="w-40 flex-shrink-0">
                   <NumberInput
                     value={financial.accounts[key] ?? 0}
                     onChange={v => setAcct(key, v)}
@@ -96,7 +107,7 @@ export default function FinancialPicture() {
 
       {/* Home Equity */}
       <div className="card space-y-4">
-        <h3 className="text-sm font-semibold text-slate-300">Home Ownership</h3>
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Home Ownership</h3>
         <div className="flex gap-3">
           {['renting', 'owning'].map(s => (
             <button
@@ -104,8 +115,8 @@ export default function FinancialPicture() {
               onClick={() => setFin('homeOwned', s === 'owning')}
               className={`flex-1 py-2.5 rounded-lg text-sm font-medium border transition-all ${
                 (s === 'owning') === financial.homeOwned
-                  ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                  : 'border-slate-700 text-slate-400 hover:border-slate-600'
+                  ? 'bg-emerald-600/20 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                  : 'border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-400 dark:hover:border-slate-600'
               }`}
             >
               {s === 'renting' ? 'I rent' : 'I own a home'}
@@ -137,7 +148,7 @@ export default function FinancialPicture() {
             className="flex items-center gap-3 cursor-pointer flex-1"
             onClick={() => setShowDebts(!showDebts)}
           >
-            <h3 className="text-sm font-semibold text-slate-300">Debts</h3>
+            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Debts</h3>
             {totalDebt > 0 && <span className="text-rose-400 font-semibold text-sm">-{fmt.currency(totalDebt)}</span>}
           </div>
           <div className="flex items-center gap-2">
@@ -214,28 +225,28 @@ export default function FinancialPicture() {
       </div>
 
       {/* Net worth summary */}
-      <div className="card bg-slate-800/30 space-y-3">
-        <h3 className="text-sm font-semibold text-slate-400">Your Net Worth Today</h3>
+      <div className="card bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-900/50 space-y-3">
+        <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-400">Your Net Worth Today</h3>
         <div className="space-y-1.5">
           <div className="flex justify-between text-sm">
             <span className="text-slate-500">Total investable assets</span>
-            <span className="text-emerald-400">+{fmt.currency(totalPortfolio)}</span>
+            <span className="text-emerald-600 dark:text-emerald-400">+{fmt.currency(totalPortfolio)}</span>
           </div>
           {financial.homeOwned && (
             <div className="flex justify-between text-sm">
               <span className="text-slate-500">Home equity</span>
-              <span className="text-emerald-400">+{fmt.currency(financial.homeEquity ?? 0)}</span>
+              <span className="text-emerald-600 dark:text-emerald-400">+{fmt.currency(financial.homeEquity ?? 0)}</span>
             </div>
           )}
           {totalDebt > 0 && (
             <div className="flex justify-between text-sm">
               <span className="text-slate-500">Total debt</span>
-              <span className="text-rose-400">-{fmt.currency(totalDebt)}</span>
+              <span className="text-rose-600 dark:text-rose-400">-{fmt.currency(totalDebt)}</span>
             </div>
           )}
-          <div className="flex justify-between font-bold pt-2 border-t border-slate-700">
-            <span className="text-slate-300">Net Worth</span>
-            <span className={totalPortfolio + (financial.homeEquity ?? 0) - totalDebt >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+          <div className="flex justify-between font-bold pt-2 border-t border-slate-200 dark:border-slate-700">
+            <span className="text-slate-700 dark:text-slate-300">Net Worth</span>
+            <span className={totalPortfolio + (financial.homeEquity ?? 0) - totalDebt >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
               {fmt.currency(totalPortfolio + (financial.homeEquity ?? 0) - totalDebt)}
             </span>
           </div>

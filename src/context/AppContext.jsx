@@ -34,8 +34,34 @@ function defaultState() {
     income: {
       salary: 80000,
       salaryGrowth: 0.04,
-      additionalIncome: [],
       peakSalary: 80000,
+      // Bonus
+      bonusEnabled: false,
+      bonusPct: 0.10,
+      bonusReliability: 'target',
+      // RSU / equity grants
+      rsuEnabled: false,
+      rsuAnnualGrant: 0,
+      rsuVestYears: 4,
+      rsuCliffYears: 1,
+      rsuCurrentUnvested: 0,
+      // Stock options (ISO / NSO)
+      optionsEnabled: false,
+      optionType: 'iso',
+      optionTotalShares: 0,
+      optionStrikePrice: 0,
+      optionCurrentFMV: 0,
+      optionVestedPct: 0.25,
+      optionVestYears: 4,
+      // ESPP
+      esppEnabled: false,
+      esppContributionPct: 0.10,
+      esppDiscount: 0.15,
+      // Self-employment
+      selfEmployed: false,
+      selfEmployedNet: 0,
+      // Other
+      additionalIncome: [],
       idk: { salary: false, salaryGrowth: false },
     },
     financial: {
@@ -49,6 +75,9 @@ function defaultState() {
         traditionalIRA: 0,
         taxableBrokerage: 0,
         hsa: 0,
+        crypto: 0,
+        k529: 0,
+        pension: 0,
         cash: 10000,
       },
       contributions: {
@@ -65,7 +94,15 @@ function defaultState() {
       employer401kMatch: 0.03,
       employerMatchPct: 0.50,
       expectedReturn: 0.07,
-      assetAllocation: { stocks: 80, bonds: 15, cash: 5 },
+      assetAllocation: { stocks: 80, bonds: 10, international: 10, cash: 5 },
+      // 401k type
+      k401Type: 'traditional',
+      k401RothPct: 0,
+      // Mega backdoor Roth
+      megaBackdoorEnabled: false,
+      megaBackdoorAmount: 0,
+      // HSA
+      hsaInvestedPct: 0.80,
       idk: { savingsRate: false, expectedReturn: false, employer401kMatch: false },
     },
     annualExpenses: null, // computed if null
@@ -149,10 +186,45 @@ export function AppProvider({ children }) {
   const computed = useMemo(() => {
     const { profile, income, partner, financial, savings, assumptions, lifeEvents, annualExpenses } = state
 
-    const totalIncome = (income.salary ?? 0) + (partner?.salary ?? 0)
-    const afterTax = totalIncome * (1 - estimateTaxRate(totalIncome))
+    // === Full compensation breakdown ===
+    const baseSalary = income.salary ?? 0
+    const partnerSalary = partner?.salary ?? 0
+
+    const expectedBonus = income.bonusEnabled
+      ? baseSalary * (income.bonusPct ?? 0) * (
+          income.bonusReliability === 'guaranteed' ? 1.0
+          : income.bonusReliability === 'stretch' ? 0.60 : 0.85
+        )
+      : 0
+
+    const annualRSUVest = income.rsuEnabled ? (income.rsuAnnualGrant ?? 0) : 0
+
+    const esppProfit = income.esppEnabled
+      ? baseSalary * (income.esppContributionPct ?? 0.10) * (income.esppDiscount ?? 0.15)
+      : 0
+
+    // Self-employment: ~14.1% SE tax + ~15% income tax → ~72% keep
+    const selfEmplAfterTax = income.selfEmployed ? (income.selfEmployedNet ?? 0) * 0.72 : 0
+
+    // Partner comp
+    const partnerBonus = partnerSalary * (partner?.bonusPct ?? 0) * 0.85
+    const partnerRSU = partner?.rsuAnnualGrant ?? 0
+    const effectivePartnerSalary = partnerSalary + partnerBonus + partnerRSU
+
+    // Effective salary for projection purposes (all taxable comp)
+    const effectiveSalary = baseSalary + expectedBonus + annualRSUVest + selfEmplAfterTax
+
+    // Additional income (already post-tax or lightly taxed; rough 78% keep)
+    const additionalIncomeAfterTax = (income.additionalIncome ?? [])
+      .reduce((s, i) => s + (i.amount ?? 0) * 0.78, 0)
+
+    // W2 + investment income for tax calculation
+    const totalTaxableIncome = baseSalary + expectedBonus + annualRSUVest + effectivePartnerSalary
+    const afterTaxW2 = totalTaxableIncome * (1 - estimateTaxRate(totalTaxableIncome))
+    const afterTax = afterTaxW2 + esppProfit + selfEmplAfterTax + additionalIncomeAfterTax
+
     const computedAnnualExpenses = annualExpenses ??
-      afterTax * (1 - (savings.savingsRate ?? DEFAULTS.savingsRateByIncome(totalIncome)))
+      afterTax * (1 - (savings.savingsRate ?? DEFAULTS.savingsRateByIncome(baseSalary + partnerSalary)))
 
     const totalPortfolio = Object.values(financial.accounts).reduce((s, v) => s + (v ?? 0), 0)
     const totalDebt = (financial.debts ?? []).reduce((s, d) => s + (d.balance ?? 0), 0)
@@ -160,7 +232,8 @@ export function AppProvider({ children }) {
 
     const fireNumber = calcFIRENumber(computedAnnualExpenses, assumptions.swr)
     const annualSavings = afterTax * (savings.savingsRate ?? 0.15) +
-      totalIncome * (savings.employer401kMatch ?? 0.03) * (savings.employerMatchPct ?? 0.5)
+      baseSalary * (savings.employer401kMatch ?? 0.03) * (savings.employerMatchPct ?? 0.5) +
+      (savings.megaBackdoorEnabled ? (savings.megaBackdoorAmount ?? 0) : 0)
     const yearsToFIRE = calcYearsToFIRE(totalPortfolio, annualSavings, fireNumber, assumptions.returnRate)
     const fireAge = Math.round(profile.currentAge + yearsToFIRE)
     const fireProgress = Math.min(1, totalPortfolio / fireNumber)
@@ -168,13 +241,23 @@ export function AppProvider({ children }) {
 
     const fullProfile = {
       ...profile,
-      income,
-      partner,
+      income: { ...income, salary: effectiveSalary },
+      partner: partner ? { ...partner, salary: effectivePartnerSalary } : null,
       financial: { ...financial, totalPortfolio },
       savings,
       assumptions,
       lifeEvents: (lifeEvents ?? []).filter(e => !e.disabled),
       annualExpenses: computedAnnualExpenses,
+    }
+
+    const tcBreakdown = {
+      base: baseSalary,
+      bonus: expectedBonus,
+      rsu: annualRSUVest,
+      espp: esppProfit,
+      selfEmployed: selfEmplAfterTax,
+      partner: effectivePartnerSalary,
+      total: baseSalary + expectedBonus + annualRSUVest + esppProfit + selfEmplAfterTax,
     }
 
     let projection = []
@@ -196,6 +279,7 @@ export function AppProvider({ children }) {
       projection,
       insights,
       fullProfile,
+      tcBreakdown,
     }
   }, [state])
 
